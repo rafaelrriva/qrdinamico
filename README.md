@@ -27,3 +27,13 @@ Configure um subdomínio (ex.: `qr.seudominio.com.br`) em Settings → Pages →
 - Depois de salvar, o novo destino leva cerca de 1–2 min para valer (build/cache do Pages).
 - Não há contagem de leituras. Dá para adicionar Google Analytics no `404.html`.
 - O token fica no `localStorage` do navegador de quem usa o painel.
+
+## Rastreamento (Google Tag Manager)
+
+O `404.html` carrega o contêiner **GTM-TP687QX8** e envia à camada de dados o evento `qr_scan`, com `qr_code`, `qr_nome` e `qr_destino`. O redirecionamento espera as tags terminarem (no máximo cerca de 1 s).
+
+Configuração no GTM:
+1. **Variáveis** → Variável da camada de dados: `qr_code`, `qr_nome`, `qr_destino`.
+2. **Acionador** → Evento personalizado, nome do evento `qr_scan`.
+3. **Tags** → Google Tag (ID `G-…`) e "Google Analytics: evento do GA4" com o nome `qr_scan` e os três parâmetros, usando o acionador acima.
+4. **Publicar** o contêiner.

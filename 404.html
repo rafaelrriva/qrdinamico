@@ -13,10 +13,11 @@
 <body>
 <div class="box" id="msg">Redirecionando…</div>
 <script>
-/* ===== Google Analytics 4 =====
-   Cole aqui o ID de métricas da propriedade "QR Codes" (formato G-XXXXXXXXXX).
+/* ===== Google Tag Manager =====
+   Contêiner GTM-TP687QX8. As tags (GA4 etc.) são configuradas no GTM, acionadas pelo
+   evento personalizado "qr_scan" com as variáveis qr_code, qr_nome e qr_destino.
    Vazio = sem rastreamento; o redirecionamento funciona normalmente. */
-var GA_ID = '';
+var GTM_ID = 'GTM-TP687QX8';
 
 (async function () {
   // Funciona tanto em domínio próprio (qr.dominio.com/abc) quanto em usuario.github.io/Repo/abc
@@ -40,25 +41,22 @@ var GA_ID = '';
     else msg.textContent = 'QR code não encontrado: ' + code;
   }
 
-  if (GA_ID) {
+  if (GTM_ID) {
     window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { dataLayer.push(arguments); };
-    gtag('js', new Date());
-    // Sem cookies de anúncios e sem page_view automático: só o evento de leitura
-    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-    gtag('config', GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
-    gtag('event', 'qr_scan', {
+    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    dataLayer.push({
+      event: 'qr_scan',
       qr_code: code,
       qr_nome: item ? (item.nome || code) : '(não encontrado)',
       qr_destino: item ? item.url : '',
-      transport_type: 'beacon',
-      event_callback: go
+      eventCallback: go,      // o GTM chama quando as tags do evento terminarem
+      eventTimeout: 1000
     });
     var s = document.createElement('script');
-    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
     s.onerror = go;
     document.head.appendChild(s);
-    setTimeout(go, 1000);
+    setTimeout(go, 1200);   // garantia se o GTM não responder
   } else {
     go();
   }
