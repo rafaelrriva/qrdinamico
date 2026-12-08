@@ -1,105 +1,236 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gerador de QR Code Dinâmico</title>
+<meta name="claude:search" content="Painel escuro para criar QR codes dinâmicos com link curto e destino editável. Permite escolher estilo dos módulos e cantos, cores, degradê, fundo e logo no centro, com prévia grande. Lista os QR codes salvos e se conecta a um repositório GitHub. Semelhante a encurtadores de link com QR.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300..900;1,300..900&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
 <style>
-  :root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--txt:#1d2330;--mut:#6b7280;--acc:#1f6feb;--ok:#14804a;--err:#c0392b}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--txt)}
-  header{padding:20px 28px;border-bottom:1px solid var(--line);background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-  h1{font-size:20px;margin:0}
-  main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:20px 28px;max-width:1300px;margin:auto}
-  @media(max-width:860px){main{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
-  h2{font-size:15px;margin:0 0 12px}
-  label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
-  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
-  input[type=color]{padding:2px;height:38px}
-  .row{display:flex;gap:10px}.row>*{flex:1}
-  button{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
-  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-  button:disabled{opacity:.5;cursor:default}
-  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-  #preview{display:grid;place-items:center;min-height:280px;background:#fafbfc;border:1px dashed var(--line);border-radius:10px;margin-top:12px}
-  #shortUrl{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;color:var(--acc);margin-top:8px}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{font-size:12px;color:var(--mut);font-weight:600}
-  td.url{word-break:break-all;color:var(--mut);max-width:360px}
-  code{font-size:13px}
-  #status{font-size:13px;min-height:18px;margin-top:10px}
-  .ok{color:var(--ok)}.err{color:var(--err)}
-  details summary{cursor:pointer;font-size:14px;font-weight:600}
-  .hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.4}
+/* Mesmo visual dos demais geradores TribeMD (GeradorLettering): tema escuro, Montserrat, roxo #563f99 / #b58fff */
+:root{
+  --bg:#17151c; --panel:#211e28; --line:#353140; --fg:#f3f3f3; --muted:#a39fae;
+  --accent:#b58fff; --accent-2:#563f99; --accent-fg:#17151c; --field:#2a2632; --stage:#0f0e12;
+  --ok:#6fcf97; --warn:#f2b056; --err:#ff7b7b; color-scheme:dark;
+  --font:"Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;padding:16px max(16px,env(safe-area-inset-left,0px))}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;max-width:1500px;margin:0 auto;align-items:start}
+@media (max-width:980px){.app{grid-template-columns:minmax(0,1fr)}}
+header.top{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header.top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em}
+header.top p{margin:0;color:var(--muted);font-size:13px}
+.full-col{grid-column:1/-1}
+
+/* PALCO: QR em destaque */
+.stagewrap{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage{background:var(--stage);border-radius:10px;padding:32px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;min-height:480px}
+.stage.checker{background-color:#fff;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.stage.light{background:#f3f3f3} .stage.purple{background:#563f99}
+#preview{line-height:0;filter:drop-shadow(0 10px 30px rgba(0,0,0,.35))}
+#preview canvas,#preview svg{width:min(380px,70vw);height:auto;border-radius:6px}
+.shorturl{font-family:var(--mono);font-size:13px;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;word-break:break-all;text-align:center;max-width:100%}
+.bar{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar>span.lbl{font-size:12px;color:var(--muted)}
+.bar .grow{flex:1}
+
+button,.btn{font-family:var(--font);font-weight:600;font-size:13px;border-radius:7px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.seg{padding:5px 9px;font-size:12px}
+button.seg[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.danger:hover{border-color:var(--err);color:var(--err)}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+details{border-bottom:1px solid var(--line)} details:last-of-type{border-bottom:0}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-weight:500}
+details[open] summary::after{content:"−"}
+.fields{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f.full{grid-column:1/-1}
+.f label{font-size:11.5px;color:var(--muted);font-weight:600}
+input[type=text],input[type=url],input[type=password],input[type=number],select{font-family:var(--font);font-size:13px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%;min-width:0}
+input:disabled{opacity:.6}
+input[type=color]{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:2px;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.check{flex-direction:row;align-items:center;gap:8px}
+.check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.check label{color:var(--fg);font-size:13px;font-weight:500}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.45;grid-column:1/-1;margin:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.presets{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.brands{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.brands button{display:flex;align-items:center;gap:8px;text-align:left;font-size:12.5px}
+.brands button[aria-pressed="true"],.logos button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.logos{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.logos button{background:#fff;height:58px;padding:6px;display:grid;place-items:center}
+.logos img{max-width:100%;max-height:44px;object-fit:contain}
+.logos button.none{background:var(--field);color:var(--muted);font-size:12px}
+.chip{display:inline-flex;margin-right:6px;vertical-align:-2px}
+.chip i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.2)} .chip i+i{margin-left:-4px}
+.logo-thumb{display:flex;align-items:center;gap:10px;grid-column:1/-1}
+.logo-thumb img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
+.val{font-family:var(--mono);font-size:11px;color:var(--fg)}
+
+#status{font-size:12px;color:var(--muted);min-height:1.2em;line-height:1.45}
+#status.ok{color:var(--ok)} #status.err{color:var(--err)} #status.warn{color:var(--warn)}
+
+/* Lista */
+.section-title{margin:0;padding:12px 14px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.section-title input{max-width:240px;text-transform:none;letter-spacing:0;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{font-size:11.5px;color:var(--muted);font-weight:600}
+td.url{word-break:break-all;color:var(--muted);max-width:420px}
+td code{font-family:var(--mono);font-size:12px;color:var(--accent)}
+tr.editing td{background:var(--field)}
+.empty{color:var(--muted);font-size:12.5px;padding:14px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Gerador de QR Code Dinâmico</h1>
-  <span class="hint" id="connInfo">Não conectado ao GitHub</span>
-</header>
+<div class="app">
+  <header class="top">
+    <h1>Gerador de QR Code Dinâmico</h1>
+    <p id="connInfo">Não conectado ao GitHub</p>
+  </header>
 
-<main>
-  <section>
-    <div class="card">
-      <details id="cfgBox">
-        <summary>⚙️ Conexão com o GitHub</summary>
-        <label>Dono / repositório</label>
-        <div class="row">
-          <input id="cfgOwner" placeholder="rafaelrriva">
-          <input id="cfgRepo" placeholder="GeradorQRDinamico">
-        </div>
-        <label>Branch</label>
-        <input id="cfgBranch" placeholder="main">
-        <label>Token (fine-grained, permissão Contents: read/write só neste repo)</label>
-        <input id="cfgToken" type="password" placeholder="github_pat_...">
-        <label>URL base dos QR codes</label>
-        <input id="cfgBase" placeholder="https://rafaelrriva.github.io/GeradorQRDinamico/">
-        <p class="hint">O token fica salvo só neste navegador. Troque a URL base quando configurar um domínio próprio. QRs já impressos dependem dela.</p>
-        <div class="actions"><button class="pri" id="cfgSave">Salvar e carregar</button></div>
-      </details>
-    </div>
-
-    <div class="card" style="margin-top:20px">
-      <h2 id="formTitle">Novo QR code</h2>
-      <label>Nome (uso interno)</label>
-      <input id="fNome" placeholder="Ex.: Banner congresso Hemomeeting">
-      <label>Código curto</label>
-      <input id="fCode" placeholder="gerado automaticamente">
-      <label>URL de destino</label>
-      <input id="fUrl" placeholder="https://...">
-      <div class="row">
-        <div><label>Cor</label><input id="fColor" type="color" value="#1d2330"></div>
-        <div><label>Fundo</label><input id="fBg" type="color" value="#ffffff"></div>
-        <div><label>Estilo</label>
-          <select id="fDots"><option value="square">Quadrado</option><option value="rounded">Arredondado</option><option value="dots">Pontos</option><option value="classy-rounded">Elegante</option></select>
-        </div>
-      </div>
-      <label>Logo no centro (opcional)</label>
-      <input id="fLogo" type="file" accept="image/*">
+  <!-- PRÉ-VISUALIZAÇÃO (destaque) -->
+  <section class="stagewrap" aria-label="Pré-visualização">
+    <div class="stage" id="stage">
       <div id="preview"></div>
-      <div id="shortUrl"></div>
-      <div class="actions">
-        <button class="pri" id="btnSave">Salvar no GitHub</button>
-        <button id="btnPng">Baixar PNG</button>
-        <button id="btnSvg">Baixar SVG</button>
-        <button id="btnNew">Limpar</button>
-      </div>
-      <div id="status"></div>
+      <div class="shorturl" id="shortUrl"></div>
     </div>
+    <div class="bar">
+      <span class="lbl">Fundo do preview:</span>
+      <button class="seg" data-bg="" aria-pressed="true">Escuro</button>
+      <button class="seg" data-bg="light" aria-pressed="false">Claro</button>
+      <button class="seg" data-bg="purple" aria-pressed="false">Roxo</button>
+      <button class="seg" data-bg="checker" aria-pressed="false">Xadrez</button>
+    </div>
+    <div class="bar">
+      <button id="btnSave" class="primary">Salvar no GitHub</button>
+      <button id="btnPng">Baixar PNG</button>
+      <button id="btnSvg">Baixar SVG</button>
+      <button id="btnCopy">Copiar link</button>
+      <span class="grow"></span>
+      <label class="lbl" for="exportSize" style="font-size:12px;color:var(--muted)">PNG</label>
+      <select id="exportSize" style="width:auto">
+        <option value="512">512 px</option><option value="1024" selected>1024 px</option>
+        <option value="2048">2048 px</option><option value="4096">4096 px</option>
+      </select>
+    </div>
+    <div id="status"></div>
   </section>
 
-  <section class="card">
-    <h2>QR codes salvos</h2>
+  <!-- PARÂMETROS -->
+  <aside class="panel">
+    <details open>
+      <summary id="formTitle">Novo QR code</summary>
+      <div class="fields">
+        <div class="f full"><label for="fNome">Nome (uso interno)</label><input id="fNome" type="text" placeholder="Ex.: Banner Hemomeeting 2027"></div>
+        <div class="f full"><label for="fUrl">URL de destino</label><input id="fUrl" type="url" placeholder="https://..."></div>
+        <div class="f full"><label for="fCode">Código curto (vazio = automático)</label><input id="fCode" type="text" spellcheck="false" placeholder="ex.: hemo27"></div>
+        <div class="f full row"><button id="btnNew">+ Novo QR</button></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Marca</summary>
+      <div class="brands" id="brands"></div>
+    </details>
+
+    <details open>
+      <summary>Estilo</summary>
+      <div class="fields">
+        <div class="f"><label for="dotsType">Módulos</label><select id="dotsType">
+          <option value="square">Quadrado</option><option value="rounded">Arredondado</option>
+          <option value="extra-rounded">Extra arredondado</option><option value="dots">Pontos</option>
+          <option value="classy">Elegante</option><option value="classy-rounded">Elegante arredondado</option></select></div>
+        <div class="f"><label for="cornerSq">Cantos (moldura)</label><select id="cornerSq">
+          <option value="square">Quadrado</option><option value="extra-rounded">Arredondado</option><option value="dot">Círculo</option></select></div>
+        <div class="f"><label for="cornerDot">Cantos (centro)</label><select id="cornerDot">
+          <option value="square">Quadrado</option><option value="dot">Círculo</option></select></div>
+        <div class="f"><label for="shape">Formato</label><select id="shape">
+          <option value="square">Quadrado</option><option value="circle">Circular</option></select></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Cores</summary>
+      <div class="fields">
+        <div class="f"><label for="dotColor">Módulos</label><input id="dotColor" type="color" value="#000000"></div>
+        <div class="f"><label for="cornerColor">Cantos (moldura)</label><input id="cornerColor" type="color" value="#000000"></div>
+        <div class="f"><label for="cornerDotColor">Cantos (centro)</label><input id="cornerDotColor" type="color" value="#000000"></div>
+        <div class="f check full"><input id="useGrad" type="checkbox"><label for="useGrad">Degradê nos módulos</label></div>
+        <div class="f"><label for="gradColor">Cor final do degradê</label><input id="gradColor" type="color" value="#000000"></div>
+        <div class="f"><label for="gradType">Tipo de degradê</label><select id="gradType">
+          <option value="linear">Linear (diagonal)</option><option value="radial">Radial</option></select></div>
+        <div class="f"><label for="bgColor">Fundo</label><input id="bgColor" type="color" value="#ffffff"></div>
+        <div class="f check" style="align-self:end"><input id="bgTransp" type="checkbox"><label for="bgTransp">Fundo transparente</label></div>
+        <p class="hint">Para leitura segura, mantenha módulos escuros sobre fundo claro e com bom contraste.</p>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Logo no centro</summary>
+      <div class="fields">
+        <div class="logos" id="logoGallery"></div>
+        <div class="f full"><label for="fLogo">Ou envie outra imagem (PNG, SVG ou JPG)</label><input id="fLogo" type="file" accept="image/*"></div>
+        <div class="logo-thumb" id="logoThumb" hidden><img id="logoImg" alt=""><button class="seg danger" id="logoRemove">Remover logo</button></div>
+        <div class="f"><label for="logoSize">Tamanho <span class="val" id="logoSizeV">35%</span></label><input id="logoSize" type="range" min="15" max="50" value="35"></div>
+        <div class="f"><label for="logoMargin">Respiro <span class="val" id="logoMarginV">6 px</span></label><input id="logoMargin" type="range" min="0" max="20" value="6"></div>
+        <div class="f check full"><input id="hideDots" type="checkbox" checked><label for="hideDots">Limpar módulos atrás do logo</label></div>
+        <p class="hint">Com logo, a correção de erro fica em “Alta” automaticamente. Teste a leitura no celular antes de imprimir.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Avançado</summary>
+      <div class="fields">
+        <div class="f"><label for="ecLevel">Correção de erro</label><select id="ecLevel">
+          <option value="L">Baixa (7%)</option><option value="M">Média (15%)</option>
+          <option value="Q">Alta (25%)</option><option value="H" selected>Máxima (30%)</option></select></div>
+        <div class="f"><label for="qrMargin">Margem <span class="val" id="qrMarginV">12 px</span></label><input id="qrMargin" type="range" min="0" max="40" value="12"></div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- LISTA -->
+  <section class="panel full-col">
+    <h2 class="section-title">QR codes salvos <input id="search" type="text" placeholder="Buscar…"></h2>
     <table>
-      <thead><tr><th>Nome</th><th>Código</th><th>Destino</th><th></th></tr></thead>
-      <tbody id="list"><tr><td colspan="4" class="hint">Conecte ao GitHub para ver a lista.</td></tr></tbody>
+      <thead><tr><th>Nome</th><th>Código</th><th>Destino</th><th>Atualizado</th><th></th></tr></thead>
+      <tbody id="list"><tr><td colspan="5" class="empty">Conecte ao GitHub para ver a lista.</td></tr></tbody>
     </table>
   </section>
-</main>
+
+  <!-- CONEXÃO GITHUB (abaixo da lista) -->
+  <section class="panel full-col">
+    <details id="cfgBox">
+      <summary>Conexão com o GitHub</summary>
+      <div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="f"><label for="cfgOwner">Dono</label><input id="cfgOwner" type="text" placeholder="rafaelrriva"></div>
+        <div class="f"><label for="cfgRepo">Repositório</label><input id="cfgRepo" type="text" placeholder="GeradorQRDinamico"></div>
+        <div class="f"><label for="cfgBranch">Branch</label><input id="cfgBranch" type="text" placeholder="main"></div>
+        <div class="f"><label for="cfgToken">Token (fine-grained, Contents: read/write)</label><input id="cfgToken" type="password" placeholder="github_pat_..."></div>
+        <div class="f full"><label for="cfgBase">URL base dos QR codes</label><input id="cfgBase" type="url" placeholder="https://rafaelrriva.github.io/GeradorQRDinamico/"></div>
+        <p class="hint">O token fica salvo só neste navegador. Troque a URL base ao configurar um domínio próprio. Os QRs já impressos dependem dela.</p>
+        <div class="f full row"><button class="primary" id="cfgSave">Salvar e carregar</button></div>
+      </div>
+    </details>
+  </section>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -107,159 +238,233 @@ const store = {
   get(k){ try { return localStorage.getItem('qrdin_'+k) || ''; } catch(e){ return ''; } },
   set(k,v){ try { localStorage.setItem('qrdin_'+k, v); } catch(e){} }
 };
-
 let links = {}, sha = null, logoData = null, editing = null;
 
-// Defaults inferidos quando rodando no próprio GitHub Pages
+/* ---------- Conexão ---------- */
 (function initCfg(){
   const h = location.hostname, p = location.pathname.split('/').filter(Boolean);
-  const guessOwner = h.endsWith('github.io') ? h.split('.')[0] : 'rafaelrriva';
-  const guessRepo = h.endsWith('github.io') && p[0] ? p[0] : 'GeradorQRDinamico';
-  $('cfgOwner').value = store.get('owner') || guessOwner;
-  $('cfgRepo').value = store.get('repo') || guessRepo;
+  const gOwner = h.endsWith('github.io') ? h.split('.')[0] : 'rafaelrriva';
+  const gRepo = h.endsWith('github.io') && p[0] ? p[0] : 'GeradorQRDinamico';
+  $('cfgOwner').value = store.get('owner') || gOwner;
+  $('cfgRepo').value = store.get('repo') || gRepo;
   $('cfgBranch').value = store.get('branch') || 'main';
   $('cfgToken').value = store.get('token');
-  $('cfgBase').value = store.get('base') || `https://${guessOwner}.github.io/${guessRepo}/`;
+  $('cfgBase').value = store.get('base') || `https://${gOwner}.github.io/${gRepo}/`;
   if (!store.get('token')) $('cfgBox').open = true;
 })();
-
-const cfg = () => ({
-  owner: $('cfgOwner').value.trim(), repo: $('cfgRepo').value.trim(),
-  branch: $('cfgBranch').value.trim() || 'main', token: $('cfgToken').value.trim(),
-  base: ($('cfgBase').value.trim().replace(/\/?$/, '/'))
-});
-
+const cfg = () => ({ owner:$('cfgOwner').value.trim(), repo:$('cfgRepo').value.trim(),
+  branch:$('cfgBranch').value.trim()||'main', token:$('cfgToken').value.trim(),
+  base:$('cfgBase').value.trim().replace(/\/?$/,'/') });
 function status(t, cls){ const s=$('status'); s.textContent=t; s.className=cls||''; }
 
-// ---------- GitHub API ----------
 const b64enc = s => btoa(unescape(encodeURIComponent(s)));
 const b64dec = s => decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
-
 async function gh(path, opts={}){
   const c = cfg();
-  const r = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/${path}`, {
-    ...opts,
-    headers: { 'Accept':'application/vnd.github+json', 'Authorization':`Bearer ${c.token}`, ...(opts.headers||{}) }
-  });
+  const r = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/${path}`, {...opts,
+    headers:{'Accept':'application/vnd.github+json','Authorization':`Bearer ${c.token}`,...(opts.headers||{})}});
   if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.json().catch(()=>({}))).message || r.statusText}`);
   return r.json();
 }
-
 async function load(){
   const c = cfg();
-  const data = await gh(`contents/links.json?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`);
-  sha = data.sha;
-  links = JSON.parse(b64dec(data.content));
+  const d = await gh(`contents/links.json?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`);
+  sha = d.sha; links = JSON.parse(b64dec(d.content));
   $('connInfo').textContent = `Conectado: ${c.owner}/${c.repo}`;
   renderList();
 }
-
 async function persist(msg){
   const c = cfg();
-  const body = { message: msg, content: b64enc(JSON.stringify(links, null, 2) + '\n'), sha, branch: c.branch };
-  const res = await gh('contents/links.json', { method:'PUT', body: JSON.stringify(body) });
+  const res = await gh('contents/links.json', {method:'PUT', body:JSON.stringify({
+    message:msg, content:b64enc(JSON.stringify(links,null,2)+'\n'), sha, branch:c.branch})});
   sha = res.content.sha;
 }
-
 $('cfgSave').onclick = async () => {
-  const c = cfg();
-  ['owner','repo','branch','token','base'].forEach(k => store.set(k, c[k]));
-  try { status('Carregando…'); await load(); status('Conectado.', 'ok'); $('cfgBox').open = false; updatePreview(); }
-  catch(e){ status(e.message, 'err'); }
+  const c = cfg(); ['owner','repo','branch','token','base'].forEach(k => store.set(k, c[k]));
+  try { status('Carregando…'); await load(); status('Conectado.','ok'); $('cfgBox').open=false; updatePreview(); }
+  catch(e){ status(e.message,'err'); }
 };
 
-// ---------- Lista ----------
+/* ---------- Lista ---------- */
 function renderList(){
-  const tb = $('list'); tb.innerHTML = '';
-  const keys = Object.keys(links).sort((a,b)=>(links[b].criado||'').localeCompare(links[a].criado||''));
-  if (!keys.length){ tb.innerHTML = '<tr><td colspan="4" class="hint">Nenhum QR code ainda.</td></tr>'; return; }
+  const tb = $('list'), q = $('search').value.trim().toLowerCase(); tb.innerHTML = '';
+  const keys = Object.keys(links)
+    .filter(k => !q || k.includes(q) || (links[k].nome||'').toLowerCase().includes(q) || links[k].url.toLowerCase().includes(q))
+    .sort((a,b)=>((links[b].atualizado||links[b].criado||'')).localeCompare(links[a].atualizado||links[a].criado||''));
+  if (!keys.length){ tb.innerHTML = `<tr><td colspan="5" class="empty">${q?'Nada encontrado.':'Nenhum QR code ainda.'}</td></tr>`; return; }
   for (const k of keys){
     const it = links[k], tr = document.createElement('tr');
-    tr.innerHTML = `<td></td><td><code></code></td><td class="url"></td><td style="white-space:nowrap"><button data-e>Editar</button> <button data-d>Excluir</button></td>`;
+    if (k === editing) tr.className = 'editing';
+    tr.innerHTML = `<td></td><td><code></code></td><td class="url"></td><td></td>
+      <td style="white-space:nowrap;text-align:right"><button class="seg" data-e>Editar</button> <button class="seg danger" data-d>Excluir</button></td>`;
     tr.children[0].textContent = it.nome || '—';
     tr.children[1].firstChild.textContent = k;
     tr.children[2].textContent = it.url;
+    tr.children[3].textContent = it.atualizado || it.criado || '';
     tr.querySelector('[data-e]').onclick = () => edit(k);
     tr.querySelector('[data-d]').onclick = () => remove(k);
     tb.appendChild(tr);
   }
 }
+$('search').oninput = renderList;
 
 function edit(k){
   editing = k; const it = links[k];
   $('formTitle').textContent = 'Editando: ' + k;
-  $('fNome').value = it.nome || ''; $('fCode').value = k; $('fCode').disabled = true; $('fUrl').value = it.url;
-  updatePreview(); window.scrollTo({top:0, behavior:'smooth'});
-  status('O QR continua o mesmo. Só o destino muda ao salvar.');
+  $('fNome').value = it.nome||''; $('fCode').value = k; $('fCode').disabled = true; $('fUrl').value = it.url;
+  if (it.estilo){ applyStyle(it.estilo); if (it.estilo.logo) setLogo(it.estilo.logo, it.estilo.logo); }
+  updatePreview(); renderList(); window.scrollTo({top:0,behavior:'smooth'});
+  status('O QR continua o mesmo. Ao salvar, só o destino muda.');
 }
-
 async function remove(k){
   if (!confirm(`Excluir "${k}"? QRs impressos com esse código vão parar de funcionar.`)) return;
-  const prev = links[k]; delete links[k];
-  try { await persist(`Remove QR ${k}`); renderList(); status(`"${k}" excluído.`, 'ok'); }
-  catch(e){ links[k] = prev; status(e.message, 'err'); }
+  try { await load(); delete links[k]; await persist(`Remove QR ${k}`); if (editing===k) resetForm(); renderList(); status(`"${k}" excluído.`,'ok'); }
+  catch(e){ await load().catch(()=>{}); status(e.message,'err'); }
 }
-
 function resetForm(){
   editing = null; $('formTitle').textContent = 'Novo QR code';
   ['fNome','fCode','fUrl'].forEach(id => $(id).value=''); $('fCode').disabled = false;
-  $('fLogo').value = ''; logoData = null; status(''); updatePreview();
+  pendingCode = randCode(); status(''); updatePreview(); renderList();
 }
 $('btnNew').onclick = resetForm;
 
-// ---------- QR ----------
-const randCode = () => Math.random().toString(36).slice(2, 8);
-const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+/* ---------- Aparência ---------- */
+/* Marcas (cores tiradas dos logos do GeradorRodapeTribe) */
+const L = 'logos/';
+const BRANDS = [
+  { nome:'TribeMD', cores:['#5213b9','#58595b'], estilo:{ dotColor:'#5213b9', cornerColor:'#58595b', cornerDotColor:'#5213b9', gradColor:'#b58fff', dotsType:'rounded', cornerSq:'extra-rounded', cornerDot:'dot' },
+    logos:[ {nome:'TribeMD', src:L+'tribemd-sem-slogan.png'}, {nome:'TribeMD (com slogan)', src:L+'tribemd.png'} ] },
+  { nome:'TribeMD Academy', cores:['#575755','#f29200'], estilo:{ dotColor:'#575755', cornerColor:'#575755', cornerDotColor:'#f29200', gradColor:'#f29200', dotsType:'rounded', cornerSq:'extra-rounded', cornerDot:'dot' },
+    logos:[ {nome:'TribeMD Academy', src:L+'tribemdacademy.png'} ] },
+  { nome:'Hemomeeting', cores:['#fb0201','#2a2a2a'], estilo:{ dotColor:'#d00000', cornerColor:'#fb0201', cornerDotColor:'#2a2a2a', gradColor:'#fb0201', dotsType:'dots', cornerSq:'extra-rounded', cornerDot:'dot' },
+    logos:[ {nome:'Hemomeeting (símbolo)', src:L+'hemomeeting-simbolo.png'}, {nome:'Hemomeeting', src:L+'hemomeeting.png'} ] },
+  { nome:'Oncologia Brasil', cores:['#144c6f','#69c3c4'], estilo:{ dotColor:'#144c6f', cornerColor:'#144c6f', cornerDotColor:'#69c3c4', gradColor:'#69c3c4', dotsType:'extra-rounded', cornerSq:'extra-rounded', cornerDot:'dot' },
+    logos:[ {nome:'Oncologia Brasil (símbolo)', src:L+'oncologiabrasil-simbolo.png'}, {nome:'Oncologia Brasil', src:L+'oncologiabrasil.png'} ] },
+  { nome:'Grupo bipp', cores:['#034555','#fbb400'], estilo:{ dotColor:'#034555', cornerColor:'#034555', cornerDotColor:'#fbb400', gradColor:'#fbb400', dotsType:'classy-rounded', cornerSq:'extra-rounded', cornerDot:'dot' },
+    logos:[ {nome:'Grupo bipp (símbolo)', src:L+'grupobipp-simbolo.png'}, {nome:'Grupo bipp', src:L+'grupobipp.png'} ] },
+  { nome:'Clássico (sem marca)', cores:['#000000','#ffffff'], estilo:{ dotColor:'#000000', cornerColor:'#000000', cornerDotColor:'#000000', gradColor:'#000000', dotsType:'square', cornerSq:'square', cornerDot:'square' }, logos:[] },
+];
+let logoRef = '';   // caminho do logo de marca (salvo no links.json); upload próprio não é salvo
+function setLogo(src, ref){
+  logoData = src || null; logoRef = ref || '';
+  $('logoThumb').hidden = !src; if (src) $('logoImg').src = src;
+  document.querySelectorAll('#logoGallery button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.src||'') === (ref||'')));
+  updatePreview();
+}
+function selectBrand(b){
+  document.querySelectorAll('#brands button').forEach(x => x.setAttribute('aria-pressed', x.textContent === b.nome));
+  applyStyle({ useGrad:false, bgColor:'#ffffff', bgTransp:false, ...b.estilo });
+  setLogo(b.logos[0]?.src, b.logos[0]?.src);
+}
+BRANDS.forEach(b => {
+  const bt = document.createElement('button'); bt.setAttribute('aria-pressed','false');
+  bt.innerHTML = `<span class="chip">${b.cores.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`;
+  bt.append(b.nome); bt.onclick = () => selectBrand(b);
+  $('brands').appendChild(bt);
+});
+(function buildGallery(){
+  const g = $('logoGallery');
+  const none = document.createElement('button'); none.className='none'; none.dataset.src=''; none.textContent='Sem logo';
+  none.onclick = () => setLogo(null, ''); g.appendChild(none);
+  BRANDS.flatMap(b => b.logos).forEach(l => {
+    const bt = document.createElement('button'); bt.dataset.src = l.src; bt.title = l.nome; bt.setAttribute('aria-pressed','false');
+    const im = document.createElement('img'); im.src = l.src; im.alt = l.nome; bt.appendChild(im);
+    bt.onclick = () => setLogo(l.src, l.src); g.appendChild(bt);
+  });
+})();
 
+const STYLE_IDS = ['dotsType','cornerSq','cornerDot','shape','dotColor','cornerColor','cornerDotColor','useGrad','gradColor','gradType','bgColor','bgTransp','logoSize','logoMargin','hideDots','ecLevel','qrMargin'];
+function readStyle(){ const s={}; STYLE_IDS.forEach(id => { const el=$(id); s[id] = el.type==='checkbox' ? el.checked : el.value; }); return s; }
+function applyStyle(s){ STYLE_IDS.forEach(id => { if (s[id]===undefined) return; const el=$(id); if (el.type==='checkbox') el.checked=!!s[id]; else el.value=s[id]; }); }
+
+const randCode = () => Math.random().toString(36).slice(2,8);
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
 let pendingCode = randCode();
 const currentCode = () => editing || slug($('fCode').value) || pendingCode;
 
-const qr = new QRCodeStyling({ width: 260, height: 260, type: 'svg', data: 'https://example.com',
-  qrOptions: { errorCorrectionLevel: 'H' }, imageOptions: { margin: 6, imageSize: 0.35 } });
+function qrOptions(size){
+  const s = readStyle();
+  const dotsColor = s.useGrad
+    ? { gradient:{ type:s.gradType, rotation: s.gradType==='linear' ? Math.PI/4 : 0,
+        colorStops:[{offset:0,color:s.dotColor},{offset:1,color:s.gradColor}] } }
+    : { color:s.dotColor };
+  const ec = logoData && 'LM'.includes(s.ecLevel) ? 'H' : s.ecLevel;
+  return {
+    width:size, height:size, type:'canvas', shape:s.shape, margin:+s.qrMargin * size/380,
+    data: cfg().base + currentCode(),
+    image: logoData || '',
+    qrOptions:{ errorCorrectionLevel: ec },
+    imageOptions:{ imageSize:+s.logoSize/100, margin:+s.logoMargin * size/380, hideBackgroundDots:s.hideDots, crossOrigin:'anonymous' },
+    dotsOptions:{ type:s.dotsType, ...dotsColor },
+    cornersSquareOptions:{ type:s.cornerSq, color:s.cornerColor },
+    cornersDotOptions:{ type:s.cornerDot, color:s.cornerDotColor },
+    backgroundOptions:{ color: s.bgTransp ? 'transparent' : s.bgColor },
+  };
+}
+const qr = new QRCodeStyling(qrOptions(760));
 qr.append($('preview'));
 
 function updatePreview(){
-  const url = cfg().base + currentCode();
-  $('shortUrl').textContent = url;
-  qr.update({ data: url, image: logoData || undefined,
-    dotsOptions: { color: $('fColor').value, type: $('fDots').value },
-    cornersSquareOptions: { color: $('fColor').value },
-    backgroundOptions: { color: $('fBg').value } });
+  $('shortUrl').textContent = cfg().base + currentCode();
+  $('logoSizeV').textContent = $('logoSize').value + '%';
+  $('logoMarginV').textContent = $('logoMargin').value + ' px';
+  $('qrMarginV').textContent = $('qrMargin').value + ' px';
+  $('gradColor').disabled = $('gradType').disabled = !$('useGrad').checked;
+  $('bgColor').disabled = $('bgTransp').checked;
+  qr.update(qrOptions(760));
 }
-['fCode','fColor','fBg','fDots','cfgBase'].forEach(id => $(id).addEventListener('input', updatePreview));
+document.querySelectorAll('aside input, aside select, #cfgBase').forEach(el => {
+  if (el.id !== 'fLogo') el.addEventListener('input', updatePreview);
+});
+
 $('fLogo').onchange = e => {
-  const f = e.target.files[0]; if (!f){ logoData=null; return updatePreview(); }
-  const r = new FileReader(); r.onload = () => { logoData = r.result; updatePreview(); }; r.readAsDataURL(f);
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => setLogo(r.result, '');
+  r.readAsDataURL(f);
+};
+$('logoRemove').onclick = () => { $('fLogo').value=''; setLogo(null, ''); };
+
+document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-bg]').forEach(x => x.setAttribute('aria-pressed', x===b));
+  $('stage').className = 'stage ' + b.dataset.bg;
+});
+
+/* ---------- Exportar ---------- */
+function download(ext){
+  const size = ext==='svg' ? 1024 : +$('exportSize').value;
+  const o = qrOptions(size); if (ext==='svg') o.type = 'svg';
+  new QRCodeStyling(o).download({ name:'qr-'+currentCode(), extension:ext });
+}
+$('btnPng').onclick = () => download('png');
+$('btnSvg').onclick = () => download('svg');
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(cfg().base + currentCode()); status('Link copiado.','ok'); }
+  catch(e){ status('Não foi possível copiar.','err'); }
 };
 
-$('btnPng').onclick = () => qr.download({ name: 'qr-' + currentCode(), extension: 'png' });
-$('btnSvg').onclick = () => qr.download({ name: 'qr-' + currentCode(), extension: 'svg' });
-
+/* ---------- Salvar ---------- */
 $('btnSave').onclick = async () => {
   const url = $('fUrl').value.trim();
-  if (!/^https?:\/\//i.test(url)) return status('Informe uma URL de destino começando com http(s)://', 'err');
-  if (!cfg().token) return status('Configure a conexão com o GitHub primeiro.', 'err');
-  const code = currentCode();
-  if (!editing && links[code]) return status(`O código "${code}" já existe. Escolha outro.`, 'err');
-  const hoje = new Date().toISOString().slice(0,10);
+  if (!/^https?:\/\//i.test(url)) return status('Informe uma URL de destino começando com http(s)://','err');
+  if (!cfg().token){ $('cfgBox').open = true; $('cfgBox').scrollIntoView({behavior:'smooth'}); return status('Configure a conexão com o GitHub primeiro (no fim da página).','err'); }
+  const code = currentCode(), hoje = new Date().toISOString().slice(0,10), nome = $('fNome').value.trim();
+  const estilo = { ...readStyle(), logo: logoRef }; // logo de marca é salvo pelo caminho; upload próprio não
   $('btnSave').disabled = true; status('Salvando…');
-  let prev;
   try {
-    await load(); // pega a versão e o sha mais recentes
+    await load();
     if (!editing && links[code]) throw new Error(`O código "${code}" já existe. Escolha outro.`);
-    prev = links[code];
-    links[code] = prev ? { ...prev, url, nome: $('fNome').value.trim(), atualizado: hoje }
-                       : { url, nome: $('fNome').value.trim(), criado: hoje };
-    await persist(`${editing ? 'Atualiza' : 'Cria'} QR ${code}`);
-    renderList(); status(`Salvo! O redirecionamento passa a valer em 1–2 minutos.`, 'ok');
-    if (!editing){ editing = code; $('fCode').value = code; $('fCode').disabled = true; $('formTitle').textContent = 'Editando: ' + code; }
-    pendingCode = randCode();
-  } catch(e){ await load().catch(()=>{}); status(e.message, 'err'); }
+    const prev = links[code];
+    links[code] = prev ? {...prev, url, nome, estilo, atualizado:hoje} : {url, nome, estilo, criado:hoje};
+    await persist(`${prev ? 'Atualiza' : 'Cria'} QR ${code}`);
+    editing = code; $('fCode').value = code; $('fCode').disabled = true; $('formTitle').textContent = 'Editando: ' + code;
+    renderList(); status('Salvo! O redirecionamento passa a valer em 1–2 minutos.','ok');
+  } catch(e){ await load().catch(()=>{}); status(e.message,'err'); }
   $('btnSave').disabled = false;
 };
 
-updatePreview();
-if (store.get('token')) load().catch(e => status(e.message, 'err'));
+selectBrand(BRANDS.find(b => b.nome.startsWith('Clássico'))); // padrão: Clássico, sem logo
+if (store.get('token')) load().catch(e => status(e.message,'err'));
 </script>
 </body>
 </html>

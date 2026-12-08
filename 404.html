@@ -3,15 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Redirecionando…</title>
 <style>
-  body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#444;background:#fafafa}
+  body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#a39fae;background:#17151c}
   .box{text-align:center;padding:24px}
 </style>
 </head>
 <body>
 <div class="box" id="msg">Redirecionando…</div>
 <script>
+/* ===== Google Analytics 4 =====
+   Cole aqui o ID de métricas da propriedade "QR Codes" (formato G-XXXXXXXXXX).
+   Vazio = sem rastreamento; o redirecionamento funciona normalmente. */
+var GA_ID = '';
+
 (async function () {
   // Funciona tanto em domínio próprio (qr.dominio.com/abc) quanto em usuario.github.io/Repo/abc
   var parts = location.pathname.split('/').filter(Boolean);
@@ -19,17 +25,42 @@
   var base = isProjectSite ? '/' + parts[0] + '/' : '/';
   var code = decodeURIComponent(parts[parts.length - 1] || '').toLowerCase();
   var msg = document.getElementById('msg');
+
+  var item = null;
   try {
     var res = await fetch(base + 'links.json?t=' + Date.now(), { cache: 'no-store' });
-    var links = await res.json();
-    var item = links[code];
-    if (item && item.url) {
-      location.replace(item.url);
-      return;
-    }
-    msg.textContent = 'QR code não encontrado: ' + code;
-  } catch (e) {
-    msg.textContent = 'Não foi possível carregar o destino.';
+    item = (await res.json())[code] || null;
+  } catch (e) {}
+
+  // Redireciona uma única vez: quando o GA confirmar o envio ou após 1 s, o que vier primeiro
+  var done = false;
+  function go() {
+    if (done) return; done = true;
+    if (item && item.url) location.replace(item.url);
+    else msg.textContent = 'QR code não encontrado: ' + code;
+  }
+
+  if (GA_ID) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    // Sem cookies de anúncios e sem page_view automático: só o evento de leitura
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('config', GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+    gtag('event', 'qr_scan', {
+      qr_code: code,
+      qr_nome: item ? (item.nome || code) : '(não encontrado)',
+      qr_destino: item ? item.url : '',
+      transport_type: 'beacon',
+      event_callback: go
+    });
+    var s = document.createElement('script');
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    s.onerror = go;
+    document.head.appendChild(s);
+    setTimeout(go, 1000);
+  } else {
+    go();
   }
 })();
 </script>
