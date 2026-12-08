@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redirecionando…</title>
+<style>
+  body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#444;background:#fafafa}
+  .box{text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div class="box" id="msg">Redirecionando…</div>
+<script>
+(async function () {
+  // Funciona tanto em domínio próprio (qr.dominio.com/abc) quanto em usuario.github.io/Repo/abc
+  var parts = location.pathname.split('/').filter(Boolean);
+  var isProjectSite = location.hostname.endsWith('github.io') && parts.length > 1;
+  var base = isProjectSite ? '/' + parts[0] + '/' : '/';
+  var code = decodeURIComponent(parts[parts.length - 1] || '').toLowerCase();
+  var msg = document.getElementById('msg');
+  try {
+    var res = await fetch(base + 'links.json?t=' + Date.now(), { cache: 'no-store' });
+    var links = await res.json();
+    var item = links[code];
+    if (item && item.url) {
+      location.replace(item.url);
+      return;
+    }
+    msg.textContent = 'QR code não encontrado: ' + code;
+  } catch (e) {
+    msg.textContent = 'Não foi possível carregar o destino.';
+  }
+})();
+</script>
+</body>
+</html>

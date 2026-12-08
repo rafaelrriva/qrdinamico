@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de QR Code Dinâmico</title>
+<script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--txt:#1d2330;--mut:#6b7280;--acc:#1f6feb;--ok:#14804a;--err:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:20px 28px;border-bottom:1px solid var(--line);background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0}
+  main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:20px 28px;max-width:1300px;margin:auto}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  h2{font-size:15px;margin:0 0 12px}
+  label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+  input[type=color]{padding:2px;height:38px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  button{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.5;cursor:default}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  #preview{display:grid;place-items:center;min-height:280px;background:#fafbfc;border:1px dashed var(--line);border-radius:10px;margin-top:12px}
+  #shortUrl{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;color:var(--acc);margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--mut);font-weight:600}
+  td.url{word-break:break-all;color:var(--mut);max-width:360px}
+  code{font-size:13px}
+  #status{font-size:13px;min-height:18px;margin-top:10px}
+  .ok{color:var(--ok)}.err{color:var(--err)}
+  details summary{cursor:pointer;font-size:14px;font-weight:600}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.4}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gerador de QR Code Dinâmico</h1>
+  <span class="hint" id="connInfo">Não conectado ao GitHub</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <details id="cfgBox">
+        <summary>⚙️ Conexão com o GitHub</summary>
+        <label>Dono / repositório</label>
+        <div class="row">
+          <input id="cfgOwner" placeholder="rafaelrriva">
+          <input id="cfgRepo" placeholder="GeradorQRDinamico">
+        </div>
+        <label>Branch</label>
+        <input id="cfgBranch" placeholder="main">
+        <label>Token (fine-grained, permissão Contents: read/write só neste repo)</label>
+        <input id="cfgToken" type="password" placeholder="github_pat_...">
+        <label>URL base dos QR codes</label>
+        <input id="cfgBase" placeholder="https://rafaelrriva.github.io/GeradorQRDinamico/">
+        <p class="hint">O token fica salvo só neste navegador. Troque a URL base quando configurar um domínio próprio. QRs já impressos dependem dela.</p>
+        <div class="actions"><button class="pri" id="cfgSave">Salvar e carregar</button></div>
+      </details>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h2 id="formTitle">Novo QR code</h2>
+      <label>Nome (uso interno)</label>
+      <input id="fNome" placeholder="Ex.: Banner congresso Hemomeeting">
+      <label>Código curto</label>
+      <input id="fCode" placeholder="gerado automaticamente">
+      <label>URL de destino</label>
+      <input id="fUrl" placeholder="https://...">
+      <div class="row">
+        <div><label>Cor</label><input id="fColor" type="color" value="#1d2330"></div>
+        <div><label>Fundo</label><input id="fBg" type="color" value="#ffffff"></div>
+        <div><label>Estilo</label>
+          <select id="fDots"><option value="square">Quadrado</option><option value="rounded">Arredondado</option><option value="dots">Pontos</option><option value="classy-rounded">Elegante</option></select>
+        </div>
+      </div>
+      <label>Logo no centro (opcional)</label>
+      <input id="fLogo" type="file" accept="image/*">
+      <div id="preview"></div>
+      <div id="shortUrl"></div>
+      <div class="actions">
+        <button class="pri" id="btnSave">Salvar no GitHub</button>
+        <button id="btnPng">Baixar PNG</button>
+        <button id="btnSvg">Baixar SVG</button>
+        <button id="btnNew">Limpar</button>
+      </div>
+      <div id="status"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>QR codes salvos</h2>
+    <table>
+      <thead><tr><th>Nome</th><th>Código</th><th>Destino</th><th></th></tr></thead>
+      <tbody id="list"><tr><td colspan="4" class="hint">Conecte ao GitHub para ver a lista.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem('qrdin_'+k) || ''; } catch(e){ return ''; } },
+  set(k,v){ try { localStorage.setItem('qrdin_'+k, v); } catch(e){} }
+};
+
+let links = {}, sha = null, logoData = null, editing = null;
+
+// Defaults inferidos quando rodando no próprio GitHub Pages
+(function initCfg(){
+  const h = location.hostname, p = location.pathname.split('/').filter(Boolean);
+  const guessOwner = h.endsWith('github.io') ? h.split('.')[0] : 'rafaelrriva';
+  const guessRepo = h.endsWith('github.io') && p[0] ? p[0] : 'GeradorQRDinamico';
+  $('cfgOwner').value = store.get('owner') || guessOwner;
+  $('cfgRepo').value = store.get('repo') || guessRepo;
+  $('cfgBranch').value = store.get('branch') || 'main';
+  $('cfgToken').value = store.get('token');
+  $('cfgBase').value = store.get('base') || `https://${guessOwner}.github.io/${guessRepo}/`;
+  if (!store.get('token')) $('cfgBox').open = true;
+})();
+
+const cfg = () => ({
+  owner: $('cfgOwner').value.trim(), repo: $('cfgRepo').value.trim(),
+  branch: $('cfgBranch').value.trim() || 'main', token: $('cfgToken').value.trim(),
+  base: ($('cfgBase').value.trim().replace(/\/?$/, '/'))
+});
+
+function status(t, cls){ const s=$('status'); s.textContent=t; s.className=cls||''; }
+
+// ---------- GitHub API ----------
+const b64enc = s => btoa(unescape(encodeURIComponent(s)));
+const b64dec = s => decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+
+async function gh(path, opts={}){
+  const c = cfg();
+  const r = await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/${path}`, {
+    ...opts,
+    headers: { 'Accept':'application/vnd.github+json', 'Authorization':`Bearer ${c.token}`, ...(opts.headers||{}) }
+  });
+  if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.json().catch(()=>({}))).message || r.statusText}`);
+  return r.json();
+}
+
+async function load(){
+  const c = cfg();
+  const data = await gh(`contents/links.json?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`);
+  sha = data.sha;
+  links = JSON.parse(b64dec(data.content));
+  $('connInfo').textContent = `Conectado: ${c.owner}/${c.repo}`;
+  renderList();
+}
+
+async function persist(msg){
+  const c = cfg();
+  const body = { message: msg, content: b64enc(JSON.stringify(links, null, 2) + '\n'), sha, branch: c.branch };
+  const res = await gh('contents/links.json', { method:'PUT', body: JSON.stringify(body) });
+  sha = res.content.sha;
+}
+
+$('cfgSave').onclick = async () => {
+  const c = cfg();
+  ['owner','repo','branch','token','base'].forEach(k => store.set(k, c[k]));
+  try { status('Carregando…'); await load(); status('Conectado.', 'ok'); $('cfgBox').open = false; updatePreview(); }
+  catch(e){ status(e.message, 'err'); }
+};
+
+// ---------- Lista ----------
+function renderList(){
+  const tb = $('list'); tb.innerHTML = '';
+  const keys = Object.keys(links).sort((a,b)=>(links[b].criado||'').localeCompare(links[a].criado||''));
+  if (!keys.length){ tb.innerHTML = '<tr><td colspan="4" class="hint">Nenhum QR code ainda.</td></tr>'; return; }
+  for (const k of keys){
+    const it = links[k], tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td><code></code></td><td class="url"></td><td style="white-space:nowrap"><button data-e>Editar</button> <button data-d>Excluir</button></td>`;
+    tr.children[0].textContent = it.nome || '—';
+    tr.children[1].firstChild.textContent = k;
+    tr.children[2].textContent = it.url;
+    tr.querySelector('[data-e]').onclick = () => edit(k);
+    tr.querySelector('[data-d]').onclick = () => remove(k);
+    tb.appendChild(tr);
+  }
+}
+
+function edit(k){
+  editing = k; const it = links[k];
+  $('formTitle').textContent = 'Editando: ' + k;
+  $('fNome').value = it.nome || ''; $('fCode').value = k; $('fCode').disabled = true; $('fUrl').value = it.url;
+  updatePreview(); window.scrollTo({top:0, behavior:'smooth'});
+  status('O QR continua o mesmo. Só o destino muda ao salvar.');
+}
+
+async function remove(k){
+  if (!confirm(`Excluir "${k}"? QRs impressos com esse código vão parar de funcionar.`)) return;
+  const prev = links[k]; delete links[k];
+  try { await persist(`Remove QR ${k}`); renderList(); status(`"${k}" excluído.`, 'ok'); }
+  catch(e){ links[k] = prev; status(e.message, 'err'); }
+}
+
+function resetForm(){
+  editing = null; $('formTitle').textContent = 'Novo QR code';
+  ['fNome','fCode','fUrl'].forEach(id => $(id).value=''); $('fCode').disabled = false;
+  $('fLogo').value = ''; logoData = null; status(''); updatePreview();
+}
+$('btnNew').onclick = resetForm;
+
+// ---------- QR ----------
+const randCode = () => Math.random().toString(36).slice(2, 8);
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+
+let pendingCode = randCode();
+const currentCode = () => editing || slug($('fCode').value) || pendingCode;
+
+const qr = new QRCodeStyling({ width: 260, height: 260, type: 'svg', data: 'https://example.com',
+  qrOptions: { errorCorrectionLevel: 'H' }, imageOptions: { margin: 6, imageSize: 0.35 } });
+qr.append($('preview'));
+
+function updatePreview(){
+  const url = cfg().base + currentCode();
+  $('shortUrl').textContent = url;
+  qr.update({ data: url, image: logoData || undefined,
+    dotsOptions: { color: $('fColor').value, type: $('fDots').value },
+    cornersSquareOptions: { color: $('fColor').value },
+    backgroundOptions: { color: $('fBg').value } });
+}
+['fCode','fColor','fBg','fDots','cfgBase'].forEach(id => $(id).addEventListener('input', updatePreview));
+$('fLogo').onchange = e => {
+  const f = e.target.files[0]; if (!f){ logoData=null; return updatePreview(); }
+  const r = new FileReader(); r.onload = () => { logoData = r.result; updatePreview(); }; r.readAsDataURL(f);
+};
+
+$('btnPng').onclick = () => qr.download({ name: 'qr-' + currentCode(), extension: 'png' });
+$('btnSvg').onclick = () => qr.download({ name: 'qr-' + currentCode(), extension: 'svg' });
+
+$('btnSave').onclick = async () => {
+  const url = $('fUrl').value.trim();
+  if (!/^https?:\/\//i.test(url)) return status('Informe uma URL de destino começando com http(s)://', 'err');
+  if (!cfg().token) return status('Configure a conexão com o GitHub primeiro.', 'err');
+  const code = currentCode();
+  if (!editing && links[code]) return status(`O código "${code}" já existe. Escolha outro.`, 'err');
+  const hoje = new Date().toISOString().slice(0,10);
+  $('btnSave').disabled = true; status('Salvando…');
+  let prev;
+  try {
+    await load(); // pega a versão e o sha mais recentes
+    if (!editing && links[code]) throw new Error(`O código "${code}" já existe. Escolha outro.`);
+    prev = links[code];
+    links[code] = prev ? { ...prev, url, nome: $('fNome').value.trim(), atualizado: hoje }
+                       : { url, nome: $('fNome').value.trim(), criado: hoje };
+    await persist(`${editing ? 'Atualiza' : 'Cria'} QR ${code}`);
+    renderList(); status(`Salvo! O redirecionamento passa a valer em 1–2 minutos.`, 'ok');
+    if (!editing){ editing = code; $('fCode').value = code; $('fCode').disabled = true; $('formTitle').textContent = 'Editando: ' + code; }
+    pendingCode = randCode();
+  } catch(e){ await load().catch(()=>{}); status(e.message, 'err'); }
+  $('btnSave').disabled = false;
+};
+
+updatePreview();
+if (store.get('token')) load().catch(e => status(e.message, 'err'));
+</script>
+</body>
+</html>
