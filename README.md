@@ -13,9 +13,9 @@ Protótipo de QR codes dinâmicos hospedado no **GitHub Pages**. O QR aponta par
 ## Configuração
 
 1. **Settings → Pages**: Source = *Deploy from a branch*, branch `main`, pasta `/ (root)`.
-2. Acesse `https://rafaelrriva.github.io/GeradorQRDinamico/`.
+2. Acesse `https://rafaelrriva.github.io/qrdinamico/`.
 3. Crie um **fine-grained token** (GitHub → Settings → Developer settings) com acesso só a este repositório e permissão **Contents: Read and write**. Cole no painel, em ⚙️ Conexão.
-4. Teste: `https://rafaelrriva.github.io/GeradorQRDinamico/exemplo`.
+4. Teste: `https://rafaelrriva.github.io/qrdinamico/exemplo`.
 
 ## Domínio próprio (recomendado antes de imprimir)
 

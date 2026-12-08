@@ -221,10 +221,10 @@ tr.editing td{background:var(--field)}
       <summary>Conexão com o GitHub</summary>
       <div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
         <div class="f"><label for="cfgOwner">Dono</label><input id="cfgOwner" type="text" placeholder="rafaelrriva"></div>
-        <div class="f"><label for="cfgRepo">Repositório</label><input id="cfgRepo" type="text" placeholder="GeradorQRDinamico"></div>
+        <div class="f"><label for="cfgRepo">Repositório</label><input id="cfgRepo" type="text" placeholder="qrdinamico"></div>
         <div class="f"><label for="cfgBranch">Branch</label><input id="cfgBranch" type="text" placeholder="main"></div>
         <div class="f"><label for="cfgToken">Token (fine-grained, Contents: read/write)</label><input id="cfgToken" type="password" placeholder="github_pat_..."></div>
-        <div class="f full"><label for="cfgBase">URL base dos QR codes</label><input id="cfgBase" type="url" placeholder="https://rafaelrriva.github.io/GeradorQRDinamico/"></div>
+        <div class="f full"><label for="cfgBase">URL base dos QR codes</label><input id="cfgBase" type="url" placeholder="https://rafaelrriva.github.io/qrdinamico/"></div>
         <p class="hint">O token fica salvo só neste navegador. Troque a URL base ao configurar um domínio próprio. Os QRs já impressos dependem dela.</p>
         <div class="f full row"><button class="primary" id="cfgSave">Salvar e carregar</button></div>
       </div>
@@ -242,9 +242,12 @@ let links = {}, sha = null, logoData = null, editing = null;
 
 /* ---------- Conexão ---------- */
 (function initCfg(){
+  // Repositório renomeado de GeradorQRDinamico para qrdinamico: atualiza o que ficou salvo no navegador
+  if (/^GeradorQRDinamico$/i.test(store.get('repo'))) store.set('repo', 'qrdinamico');
+  if (/\/GeradorQRDinamico\/?$/i.test(store.get('base'))) store.set('base', store.get('base').replace(/GeradorQRDinamico\/?$/i, 'qrdinamico/'));
   const h = location.hostname, p = location.pathname.split('/').filter(Boolean);
   const gOwner = h.endsWith('github.io') ? h.split('.')[0] : 'rafaelrriva';
-  const gRepo = h.endsWith('github.io') && p[0] ? p[0] : 'GeradorQRDinamico';
+  const gRepo = h.endsWith('github.io') && p[0] ? p[0] : 'qrdinamico';
   $('cfgOwner').value = store.get('owner') || gOwner;
   $('cfgRepo').value = store.get('repo') || gRepo;
   $('cfgBranch').value = store.get('branch') || 'main';
