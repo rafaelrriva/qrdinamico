@@ -3,5 +3,30 @@
     "url": "https://github.com/rafaelrriva",
     "nome": "QR de exemplo",
     "criado": "2026-12-08"
+  },
+  "qrcode": {
+    "url": "https://github.com/rafaelrriva/GeradorQRDinamico",
+    "nome": "Qrcode teste",
+    "estilo": {
+      "dotsType": "rounded",
+      "cornerSq": "extra-rounded",
+      "cornerDot": "dot",
+      "shape": "square",
+      "dotColor": "#5213b9",
+      "cornerColor": "#58595b",
+      "cornerDotColor": "#5213b9",
+      "useGrad": false,
+      "gradColor": "#b58fff",
+      "gradType": "linear",
+      "bgColor": "#ffffff",
+      "bgTransp": false,
+      "logoSize": "35",
+      "logoMargin": "6",
+      "hideDots": true,
+      "ecLevel": "H",
+      "qrMargin": "12",
+      "logo": "logos/tribemd-sem-slogan.png"
+    },
+    "criado": "2026-12-08"
   }
 }
