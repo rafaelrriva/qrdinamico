@@ -92,6 +92,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 th{font-size:11.5px;color:var(--muted);font-weight:600}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.url{word-break:break-all;color:var(--muted);max-width:420px}
 td code{font-family:var(--mono);font-size:12px;color:var(--accent)}
 tr.editing td{background:var(--field)}
@@ -208,10 +209,10 @@ tr.editing td{background:var(--field)}
 
   <!-- LISTA -->
   <section class="panel full-col">
-    <h2 class="section-title">QR codes salvos <input id="search" type="text" placeholder="Buscar…"></h2>
+    <h2 class="section-title"><span>QR codes salvos <span id="statsInfo" style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);font-size:11.5px;margin-left:8px"></span></span> <input id="search" type="text" placeholder="Buscar…"></h2>
     <table>
-      <thead><tr><th>Nome</th><th>Código</th><th>Destino</th><th>Atualizado</th><th></th></tr></thead>
-      <tbody id="list"><tr><td colspan="5" class="empty">Conecte ao GitHub para ver a lista.</td></tr></tbody>
+      <thead><tr><th>Nome</th><th>Código</th><th>Destino</th><th class="num">Leituras</th><th class="num">7 dias</th><th>Última leitura</th><th></th></tr></thead>
+      <tbody id="list"><tr><td colspan="7" class="empty">Conecte ao GitHub para ver a lista.</td></tr></tbody>
     </table>
   </section>
 
@@ -294,22 +295,40 @@ function renderList(){
   const keys = Object.keys(links)
     .filter(k => !q || k.includes(q) || (links[k].nome||'').toLowerCase().includes(q) || links[k].url.toLowerCase().includes(q))
     .sort((a,b)=>((links[b].atualizado||links[b].criado||'')).localeCompare(links[a].atualizado||links[a].criado||''));
-  if (!keys.length){ tb.innerHTML = `<tr><td colspan="5" class="empty">${q?'Nada encontrado.':'Nenhum QR code ainda.'}</td></tr>`; return; }
+  if (!keys.length){ tb.innerHTML = `<tr><td colspan="7" class="empty">${q?'Nada encontrado.':'Nenhum QR code ainda.'}</td></tr>`; return; }
   for (const k of keys){
     const it = links[k], tr = document.createElement('tr');
     if (k === editing) tr.className = 'editing';
-    tr.innerHTML = `<td></td><td><code></code></td><td class="url"></td><td></td>
+    tr.innerHTML = `<td></td><td><code></code></td><td class="url"></td><td class="num"></td><td class="num"></td><td></td>
       <td style="white-space:nowrap;text-align:right"><button class="seg" data-e>Editar</button> <button class="seg danger" data-d>Excluir</button></td>`;
     tr.children[0].textContent = it.nome || '—';
     tr.children[1].firstChild.textContent = k;
     tr.children[2].textContent = it.url;
-    tr.children[3].textContent = it.atualizado || it.criado || '';
+    const st = stats.qrs?.[k];
+    tr.children[3].textContent = st ? st.total.toLocaleString('pt-BR') : '0';
+    tr.children[4].textContent = st ? st.ult7.toLocaleString('pt-BR') : '0';
+    tr.children[5].textContent = st?.ultima ? st.ultima.split('-').reverse().join('/') : '—';
+    if (st?.dispositivos) tr.children[3].title = Object.entries(st.dispositivos).map(([d,n]) => `${({mobile:'Celular',desktop:'Computador',tablet:'Tablet'})[d]||d}: ${n}`).join(' · ');
     tr.querySelector('[data-e]').onclick = () => edit(k);
     tr.querySelector('[data-d]').onclick = () => remove(k);
     tb.appendChild(tr);
   }
 }
 $('search').oninput = renderList;
+
+/* Estatísticas (stats.json, gerado de hora em hora pela GitHub Action a partir do GA4) */
+let stats = {};
+async function loadStats(){
+  try {
+    const r = await fetch('stats.json?t=' + Date.now(), { cache:'no-store' });
+    if (!r.ok) throw 0;
+    stats = await r.json();
+    const d = new Date(stats.atualizado);
+    $('statsInfo').textContent = 'Leituras atualizadas em ' + d.toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' }) + ' (fonte: GA4)';
+  } catch(e){ stats = {}; $('statsInfo').textContent = 'Estatísticas ainda não disponíveis'; }
+  renderList();
+}
+loadStats();
 
 function edit(k){
   editing = k; const it = links[k];

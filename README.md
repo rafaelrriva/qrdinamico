@@ -37,3 +37,17 @@ Configuração no GTM:
 2. **Acionador** → Evento personalizado, nome do evento `qr_scan`.
 3. **Tags** → Google Tag (ID `G-…`) e "Google Analytics: evento do GA4" com o nome `qr_scan` e os três parâmetros, usando o acionador acima.
 4. **Publicar** o contêiner.
+
+## Estatísticas no painel (GA4 → stats.json)
+
+A GitHub Action `.github/workflows/stats.yml` roda de hora em hora. Ela consulta o GA4 (`scripts/ga_stats.py`) e grava o `stats.json`. O painel lê esse arquivo e mostra, para cada QR, as leituras totais, as dos últimos 7 dias, a data da última leitura e os dispositivos (ao passar o mouse no total).
+
+Configuração (uma vez):
+1. Google Cloud → crie um projeto → ative a **Google Analytics Data API**.
+2. **IAM → Contas de serviço** → crie uma conta → **Chaves → Adicionar chave → JSON** (baixa um arquivo).
+3. GA4 → **Administrador → Gerenciamento de acesso à propriedade** → adicione o e-mail da conta de serviço como **Leitor**.
+4. GA4 → **Definições personalizadas** → dimensão de evento `qr_code` (obrigatória).
+5. GitHub → **Settings → Secrets and variables → Actions** → crie:
+   - `GA_PROPERTY_ID`: ID numérico da propriedade (Administrador → Detalhes da propriedade)
+   - `GA_CREDENTIALS`: conteúdo inteiro do arquivo JSON da chave
+6. **Actions → Estatísticas dos QR codes → Run workflow** para rodar a primeira vez.
