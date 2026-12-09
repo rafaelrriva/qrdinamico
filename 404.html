@@ -13,12 +13,6 @@
 <body>
 <div class="box" id="msg">Redirecionando…</div>
 <script>
-/* ===== Google Tag Manager =====
-   Contêiner GTM-TP687QX8. As tags (GA4 etc.) são configuradas no GTM, acionadas pelo
-   evento personalizado "qr_scan" com as variáveis qr_code, qr_nome e qr_destino.
-   Vazio = sem rastreamento; o redirecionamento funciona normalmente. */
-var GTM_ID = 'GTM-TP687QX8';
-
 (async function () {
   // Funciona tanto em domínio próprio (qr.dominio.com/abc) quanto em usuario.github.io/Repo/abc
   var parts = location.pathname.split('/').filter(Boolean);
@@ -39,34 +33,11 @@ var GTM_ID = 'GTM-TP687QX8';
     try { fetch('https://abacus.jasoncameron.dev/hit/' + COUNTER_NS + '/qr-' + encodeURIComponent(code), { keepalive: true, mode: 'cors' }).catch(function(){}); } catch (e) {}
   }
 
-  // Redireciona uma única vez: quando o GA confirmar o envio ou após 1 s, o que vier primeiro
-  var done = false;
-  function go() {
-    if (done) return; done = true;
+  // Redireciona após dar tempo de o contador registrar (máx. 250 ms)
+  setTimeout(function () {
     if (item && item.url) location.replace(item.url);
     else msg.textContent = 'QR code não encontrado: ' + code;
-  }
-
-  if (GTM_ID) {
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    dataLayer.push({
-      event: 'qr_scan',
-      qr_code: code,
-      qr_nome: item ? (item.nome || code) : '(não encontrado)',
-      qr_destino: item ? item.url : '',
-      eventCallback: go,      // o GTM chama quando as tags do evento terminarem
-      eventTimeout: 1000
-    });
-    var s = document.createElement('script');
-    s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
-    s.onerror = go;
-    document.head.appendChild(s);
-    setTimeout(go, 1200);   // garantia se o GTM não responder
-  } else {
-    setTimeout(go, 250); // dá tempo de o contador registrar
-
-  }
+  }, 250);
 })();
 </script>
 </body>
