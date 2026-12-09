@@ -51,3 +51,11 @@ Configuração (uma vez):
    - `GA_PROPERTY_ID`: ID numérico da propriedade (Administrador → Detalhes da propriedade)
    - `GA_CREDENTIALS`: conteúdo inteiro do arquivo JSON da chave
 6. **Actions → Estatísticas dos QR codes → Run workflow** para rodar a primeira vez.
+
+## Contador em tempo real (Abacus)
+
+Além do GA4, o `404.html` soma +1 num contador gratuito ([Abacus](https://abacus.jasoncameron.dev), sem login) a cada leitura de um QR existente. O painel mostra esse número na coluna **Tempo real** e atualiza a cada 30 s.
+
+- Namespace: `rafaelrriva-qrdinamico`, chave `qr-<código>`.
+- Mostra só o total (sem dispositivo, cidade ou data).
+- É um serviço público: qualquer pessoa que descubra a URL do contador consegue alterar o número. Use o GA4 como fonte oficial.

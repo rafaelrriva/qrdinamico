@@ -33,6 +33,12 @@ var GTM_ID = 'GTM-TP687QX8';
     item = (await res.json())[code] || null;
   } catch (e) {}
 
+  // Contador em tempo real (Abacus, gratuito e sem login): +1 por leitura
+  var COUNTER_NS = 'rafaelrriva-qrdinamico';
+  if (item && item.url) {
+    try { fetch('https://abacus.jasoncameron.dev/hit/' + COUNTER_NS + '/qr-' + encodeURIComponent(code), { keepalive: true, mode: 'cors' }).catch(function(){}); } catch (e) {}
+  }
+
   // Redireciona uma única vez: quando o GA confirmar o envio ou após 1 s, o que vier primeiro
   var done = false;
   function go() {
@@ -58,7 +64,8 @@ var GTM_ID = 'GTM-TP687QX8';
     document.head.appendChild(s);
     setTimeout(go, 1200);   // garantia se o GTM não responder
   } else {
-    go();
+    setTimeout(go, 250); // dá tempo de o contador registrar
+
   }
 })();
 </script>
